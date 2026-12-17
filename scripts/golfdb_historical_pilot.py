@@ -48,6 +48,12 @@ def audit_player(event, row, sample):
     aggregate_matches_rounds = None
     if valid == required and aggregate_present and reconciles("-1"):
         aggregate_matches_rounds = all(abs(number(groups[("-1",c)][0]) - sum(number(groups[(rd,c)][0]) for rd in expected)) <= .05 * (len(expected)+1) for c in SG)
+    # Compare upstream decoded identity only; never publish its raw value.
+    upstream_id = frame.attrs.get("id")
+    tokens = re.findall(r"[A-Za-z0-9]+", str(upstream_id or ""))
+    event_match = event in tokens
+    player_match = str(row.player_id) in tokens
+    identity_verified = event_match and player_match
     # Adapter identity columns are request echoes, not independent proof.
     return {"sample": sample, "expected_rounds": sorted(expected),
             "returned_rounds": sorted(set(sg.rd) - {"-1"}),
@@ -59,7 +65,8 @@ def audit_player(event, row, sample):
             "aggregate_present": aggregate_present,
             "aggregate_reconciled": reconciles("-1"),
             "aggregate_matches_rounds": aggregate_matches_rounds,
-            "response_identity_verified": False,
+            "response_identity_verified": identity_verified,
+            "identity_diagnostics": {"upstream_id_present": upstream_id is not None, "event_token_match": event_match, "player_token_match": player_match, "token_count": len(tokens)},
             "passed": expected == ROUNDS and valid == required and set(reconciled) == expected and not any(len(v)>1 for v in groups.values()) and not (set(sg.rd)-expected-{"-1"})}
 
 def check(event, year, limit):
