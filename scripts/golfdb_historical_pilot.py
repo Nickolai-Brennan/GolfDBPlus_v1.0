@@ -34,6 +34,11 @@ def check(event, year, limit):
         sg["code"] = sg.stat_id.astype(str).str.zfill(5)
         sg = sg[sg.code.isin(SG)]
         if len(sg) != 20 or sg.duplicated(["round","code"]).any():
+            # Publish schema/count diagnostics only, not player measurements.
+            counts = sg.groupby(["round", "code"]).size()
+            diagnostic = {"event": event, "expected": 20, "observed": len(sg), "missing": [[rd, code] for rd in ["1","2","3","4"] for code in sorted(SG) if (rd, code) not in {(str(a), b) for a,b in counts.index}], "duplicate_groups": int((counts > 1).sum()), "returned_sections": sorted(frame.section.dropna().astype(str).unique().tolist()), "returned_rounds": sorted(frame["round"].dropna().astype(str).unique().tolist()), "returned_sg_codes": sorted(frame.loc[frame.section=="strokesGained","stat_id"].dropna().astype(str).unique().tolist())}
+            print(json.dumps(diagnostic), flush=True)
+            (OUT / "sg-diagnostics.json").write_text(json.dumps(diagnostic, indent=2))
             raise ValueError("Incomplete or duplicate round SG metrics")
         for value in sg.total_num:
             if not math.isfinite(float(value)):
