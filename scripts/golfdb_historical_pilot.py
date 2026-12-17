@@ -1,8 +1,9 @@
-"""Fail-closed event-specific SG pilot; never publish raw data from this public repo."""
+"""Bounded cross-endpoint SG audit; publish aggregate diagnostics only."""
 import argparse
 import json
 import math
 import os
+import re
 import time
 from pathlib import Path
 
@@ -10,71 +11,102 @@ import pgatourpy as pga
 from pga_tour_api import client as extended
 
 SG = {"02675", "02567", "02568", "02569", "02564"}
+ROUNDS = {"1", "2", "3", "4"}
 OUT = Path("pilot-output")
 OUT.mkdir(exist_ok=True)
 
+def number(value):
+    try:
+        x = float(value)
+        return x if math.isfinite(x) else None
+    except (TypeError, ValueError):
+        return None
+
+def score(value):
+    x = number(value)
+    return x is not None and x.is_integer() and x > 0
+
+def audit_player(event, row, sample):
+    expected = {str(i) for i in range(1, 5) if score(row.get(f"round_{i}"))}
+    frame = extended.pga_scorecard_stats(event, str(row.player_id))
+    sg = frame[frame.section == "strokesGained"].copy()
+    sg["rd"] = sg["round"].astype(str)
+    sg["code"] = sg.stat_id.astype(str).str.zfill(5)
+    sg = sg[sg.code.isin(SG)]
+    groups = {(rd, code): list(g.total_num) for (rd, code), g in sg.groupby(["rd", "code"])}
+    required = {(rd, code) for rd in expected for code in SG}
+    present = required & groups.keys()
+    valid = {k for k in present if len(groups[k]) == 1 and number(groups[k][0]) is not None}
+    def reconciles(rd):
+        keys = {(rd, c) for c in SG}
+        if not all(k in groups and len(groups[k]) == 1 and number(groups[k][0]) is not None for k in keys):
+            return False
+        v = {c: number(groups[(rd,c)][0]) for c in SG}
+        return abs(v["02675"] - sum(v[c] for c in SG - {"02675"})) <= .05
+    reconciled = sorted(rd for rd in expected if reconciles(rd))
+    aggregate_present = all(("-1", c) in groups for c in SG)
+    aggregate_matches_rounds = None
+    if valid == required and aggregate_present and reconciles("-1"):
+        aggregate_matches_rounds = all(abs(number(groups[("-1",c)][0]) - sum(number(groups[(rd,c)][0]) for rd in expected)) <= .05 * (len(expected)+1) for c in SG)
+    # Adapter identity columns are request echoes, not independent proof.
+    return {"sample": sample, "expected_rounds": sorted(expected),
+            "returned_rounds": sorted(set(sg.rd) - {"-1"}),
+            "expected": len(required), "present": len(present), "valid": len(valid),
+            "missing": sorted([list(k) for k in required - present]),
+            "duplicate_groups": sum(len(v)>1 for v in groups.values()),
+            "unexpected_rounds": sorted(set(sg.rd) - expected - {"-1"}),
+            "reconciled_rounds": reconciled,
+            "aggregate_present": aggregate_present,
+            "aggregate_reconciled": reconciles("-1"),
+            "aggregate_matches_rounds": aggregate_matches_rounds,
+            "response_identity_verified": False,
+            "passed": expected == ROUNDS and valid == required and set(reconciled) == expected and not any(len(v)>1 for v in groups.values()) and not (set(sg.rd)-expected-{"-1"})}
+
 def check(event, year, limit):
-    schedule = pga.pga_schedule(year)
-    match = schedule[schedule.tournament_id.astype(str) == event]
-    if len(match) != 1 or str(match.iloc[0].status).upper() != "COMPLETED":
-        raise ValueError("Event not uniquely identified as completed")
-    results = pga.pga_tournament_past_results(event, year=year)
-    ids = results.player_id.dropna().astype(str)
-    if len(ids) != len(results) or ids.duplicated().any() or not ids.str.fullmatch(r"[0-9]+").all():
-        raise ValueError("Invalid player identities")
-    # Select completed four-round players for the pilot, not withdrawals.
-    eligible = results[results["round_4"].astype(str).str.fullmatch(r"[0-9]+")]
-    if len(eligible) < limit:
-        raise ValueError("Insufficient eligible players")
-    summary = {"event": event, "year": year, "field_rows": len(results), "checked": 0}
-    for pid in eligible.player_id.astype(str).head(limit):
-        frame = extended.pga_scorecard_stats(event, pid)
-        # Require round-level numeric values, not year-to-date comparisons.
-        sg = frame[(frame.section == "strokesGained") & frame["round"].astype(str).isin(["1","2","3","4"])].copy()
-        sg["code"] = sg.stat_id.astype(str).str.zfill(5)
-        sg = sg[sg.code.isin(SG)]
-        if len(sg) != 20 or sg.duplicated(["round","code"]).any():
-            # Publish schema/count diagnostics only, not player measurements.
-            counts = sg.groupby(["round", "code"]).size()
-            diagnostic = {"event": event, "expected": 20, "observed": len(sg), "missing": [[rd, code] for rd in ["1","2","3","4"] for code in sorted(SG) if (rd, code) not in {(str(a), b) for a,b in counts.index}], "duplicate_groups": int((counts > 1).sum()), "returned_sections": sorted(frame.section.dropna().astype(str).unique().tolist()), "returned_rounds": sorted(frame["round"].dropna().astype(str).unique().tolist()), "returned_sg_codes": sorted(frame.loc[frame.section=="strokesGained","stat_id"].dropna().astype(str).unique().tolist())}
-            print(json.dumps(diagnostic), flush=True)
-            (OUT / "sg-diagnostics.json").write_text(json.dumps(diagnostic, indent=2))
-            raise ValueError("Incomplete or duplicate round SG metrics")
-        for value in sg.total_num:
-            if not math.isfinite(float(value)):
-                raise ValueError("Nonfinite SG value")
-        # Compare components to total, allowing rounding only.
-        for _, group in sg.groupby("round"):
-            v = dict(zip(group.code, group.total_num.astype(float)))
-            if abs(v["02675"] - sum(v[k] for k in SG - {"02675"})) > 0.05:
-                raise ValueError("SG components do not reconcile")
-        summary["checked"] += 1
-        time.sleep(1)
+    summary = {"event": event, "year": year, "players": [], "passed": False}
+    try:
+        schedule = pga.pga_schedule(year)
+        match = schedule[schedule.tournament_id.astype(str) == event]
+        if len(match) != 1 or str(match.iloc[0].status).upper() != "COMPLETED":
+            raise ValueError("Event not uniquely identified as completed")
+        results = pga.pga_tournament_past_results(event, year=year)
+        ids = results.player_id.dropna().astype(str)
+        if len(ids)!=len(results) or ids.duplicated().any() or not ids.str.fullmatch(r"[0-9]+").all():
+            raise ValueError("Invalid player identities")
+        eligible = results[results.apply(lambda row: bool(re.fullmatch(r"T?[0-9]+", str(row.get("position")).strip())) and all(score(row.get(f"round_{i}")) for i in range(1,5)) and score(row.get("total")) and abs(float(row["total"])-sum(float(row[f"round_{i}"]) for i in range(1,5)))<.01, axis=1)]
+        summary.update(field_rows=len(results), eligible=len(eligible))
+        for n, (_, row) in enumerate(eligible.head(limit).iterrows(), 1):
+            try:
+                summary["players"].append(audit_player(event,row,n))
+            except Exception as exc:
+                summary["players"].append({"sample":n,"passed":False,"error_type":type(exc).__name__})
+            time.sleep(1)
+        summary["passed"] = len(summary["players"])==limit and all(p["passed"] for p in summary["players"])
+    except Exception as exc:
+        summary["error_type"] = type(exc).__name__
+    print(json.dumps(summary), flush=True)
     return summary
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--expand", action="store_true")
     args = parser.parse_args()
-    if not os.environ.get("PGA_API_KEY", "").strip():
-        # Record only presence, never the credential or its length.
-        (OUT / "coverage.json").write_text(json.dumps({"status": "blocked", "reason": "credential_unavailable", "events": []}, indent=2))
-        raise SystemExit("Authorized PGA_API_KEY required")
-    report = []
+    report = {"status":"blocked","events":[],"expansion_permitted":False}
     try:
-        for event, year in [("R2025006", 2025), ("R2026006", 2026)]:
-            report.append(check(event, year, 3))
-        if args.expand:
-            # Bounded expansion: one additional completed event per year.
-            for year in (2024, 2025, 2026):
-                schedule = pga.pga_schedule(year)
-                completed = schedule[schedule.status.astype(str).str.upper() == "COMPLETED"]
-                candidates = [str(x) for x in completed.tournament_id if str(x) not in {"R2025006","R2026006"}]
-                if not candidates:
-                    raise ValueError("No completed expansion candidate")
-                report.append(check(candidates[0], year, 3))
+        if not os.environ.get("PGA_API_KEY","").strip():
+            report["reason"]="credential_unavailable"
+            raise SystemExit("Authorized PGA_API_KEY required")
+        report["events"] = [check(event,year,3) for event,year in [("R2025006",2025),("R2026006",2026)]]
+        players = [p for e in report["events"] for p in e["players"]]
+        report["coverage"] = {"sample_target":6,"sample_audited":len(players),"expected":120,
+                              "present":sum(p.get("present",0) for p in players),
+                              "valid":sum(p.get("valid",0) for p in players)}
+        report["sample_passed"] = all(e["passed"] for e in report["events"])
+        # Do not expand until independent payload identity is established.
+        report["reason"] = "independent_identity_unverified" if report["sample_passed"] else "sample_validation_failed"
+        raise SystemExit(report["reason"])
     finally:
-        (OUT / "coverage.json").write_text(json.dumps(report, indent=2))
+        (OUT/"coverage.json").write_text(json.dumps(report,indent=2))
 
 if __name__ == "__main__":
     main()
