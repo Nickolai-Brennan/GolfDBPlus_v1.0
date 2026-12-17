@@ -25,7 +25,7 @@ jobs:
           python -m py_compile scripts/golfdb_historical_pilot.py
       - name: Validate and expand only on success
         env:
-          PGA_API_KEY: ${{ secrets.PGA_API_KEY }}
+          PGA_API_KEY: ${{ secrets.PGA_TOUR_API }}
         run: python scripts/golfdb_historical_pilot.py --expand
       - name: Save aggregate coverage only
         if: always()
