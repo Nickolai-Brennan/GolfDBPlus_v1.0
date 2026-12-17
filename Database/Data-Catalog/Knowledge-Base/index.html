@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GolfDB+ | Statistical Knowledge Base</title>
+<style>
+*{box-sizing:border-box}body{font:15px system-ui,sans-serif;background:#f5f7f6;color:#172923;margin:0}header{background:#143b2d;color:white;padding:28px max(20px,calc((100% - 1100px)/2))}main{max-width:1100px;margin:auto;padding:24px}h1{margin:0;font-size:28px}h2{font-size:18px}p{line-height:1.6}nav{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}button,input,select{font:inherit;padding:10px;border:1px solid #b9c8c0;border-radius:6px;background:white;color:#172923}button{cursor:pointer}button.active{background:#143b2d;color:white}input{width:100%;margin-bottom:10px}.filters{display:flex;gap:10px;flex-wrap:wrap}.entry{background:white;border:1px solid #d6e0da;border-radius:8px;padding:16px;margin:12px 0}.meta{font-size:12px;color:#53665b}.equation{font-family:monospace;background:#eef3ef;padding:12px;overflow-wrap:anywhere}a{color:#146b49}summary{cursor:pointer;font-weight:600}#count{margin:14px 0}label{display:block;font-size:13px}button:focus-visible,a:focus-visible{outline:3px solid #c38b25}
+</style>
+<header><h1>GolfDB+ Knowledge Base</h1><p>Statistical definitions, formulas, baselines and models</p></header>
+<main><label for="q">Search all registers</label><input id="q" type="search" placeholder="SG, putting, course, formula ID…"><nav id="tabs" aria-label="Registers"></nav><div class="filters"><div><label for="status">Validation status</label><select id="status"><option value="">All statuses</option><option>draft</option><option>sample_verified</option><option>pilot_tested</option></select></div><div><label for="grain">Data grain</label><select id="grain"><option value="">All grains</option></select></div></div><p id="count" role="status"></p><section id="results"></section></main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+let entries=[],kind="";
+const labels={"":"All",statistic:"Statistical dictionary",formula:"Formula register",baseline:"Baseline register",model:"Model catalog"};
+function node(tag,value,cls){const e=document.createElement(tag);e.textContent=value;if(cls)e.className=cls;return e}
+function render(){
+ const q=$("q").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+ const filtered=entries.filter(e=>(!kind||e.kind===kind)&&(!$("status").value||e.status===$("status").value)&&(!$("grain").value||e.grain===$("grain").value)&&q.every(t=>JSON.stringify(e).toLowerCase().includes(t)));
+ $("count").textContent=filtered.length+" of "+entries.length+" entries";
+ $("results").replaceChildren();
+ for(const e of filtered){
+  const card=node("article","","entry");card.id=e.id;
+  card.append(node("div",e.id+" · v"+e.version+" · "+e.status,"meta"),node("h2",e.name),node("p",e.definition));
+  if(e.unit||e.grain)card.append(node("p",[e.unit,e.grain].filter(Boolean).join(" · "),"meta"));
+  if(e.provider_id)card.append(node("p","PGA TOUR stat ID: "+e.provider_id,"meta"));
+  if(e.equation)card.append(node("div",e.equation,"equation"));
+  if(e.kind==="baseline")card.append(node("p","Numeric baseline: "+(e.values===null?"Not calibrated":JSON.stringify(e.values))));
+  if(e.dependencies.length){const d=node("details","");d.append(node("summary","Related entries"));for(const id of e.dependencies){const a=node("a",id);a.href="#"+id;a.onclick=()=>{kind="";$("q").value=id;$("status").value="";$("grain").value="";tabs();render()};d.append(node("p",""));d.lastChild.append(a)}card.append(d)}
+  $("results").append(card);
+ }
+}
+function tabs(){ $("tabs").replaceChildren();for(const [k,label] of Object.entries(labels)){const b=node("button",label+" ("+entries.filter(e=>!k||e.kind===k).length+")",k===kind?"active":"");b.setAttribute("aria-pressed",String(k===kind));b.onclick=()=>{kind=k;tabs();render()};$("tabs").append(b)}}
+fetch("registry.json").then(r=>{if(!r.ok)throw Error("Registry unavailable");return r.json()}).then(data=>{entries=data.entries;for(const g of [...new Set(entries.map(e=>e.grain).filter(Boolean))].sort()){const o=node("option",g);$("grain").append(o)}tabs();for(const id of ["q","status","grain"])$(id).addEventListener(id==="q"?"input":"change",render);render()}).catch(()=>{$("count").textContent="Unable to load registry. Serve this directory over HTTP."});
+</script></html>
