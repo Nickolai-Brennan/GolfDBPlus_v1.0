@@ -1,0 +1,801 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "id": "STAT-SG-TOTAL",
+      "name": "Strokes gained total",
+      "unit": "strokes",
+      "grain": "player-round",
+      "definition": "Official total SG; positive is better",
+      "provider_id": "02675",
+      "dependencies": [
+        "FRM-SG-TOTAL"
+      ],
+      "status": "sample_verified",
+      "version": 1,
+      "kind": "statistic"
+    },
+    {
+      "id": "STAT-SG-OTT",
+      "name": "Strokes gained off the tee",
+      "unit": "strokes",
+      "grain": "player-round",
+      "definition": "Official OTT component",
+      "provider_id": "02567",
+      "dependencies": [],
+      "status": "sample_verified",
+      "version": 1,
+      "kind": "statistic"
+    },
+    {
+      "id": "STAT-SG-APP",
+      "name": "Strokes gained approach",
+      "unit": "strokes",
+      "grain": "player-round",
+      "definition": "Official approach component",
+      "provider_id": "02568",
+      "dependencies": [],
+      "status": "sample_verified",
+      "version": 1,
+      "kind": "statistic"
+    },
+    {
+      "id": "STAT-SG-ARG",
+      "name": "Strokes gained around green",
+      "unit": "strokes",
+      "grain": "player-round",
+      "definition": "Official around-green component",
+      "provider_id": "02569",
+      "dependencies": [],
+      "status": "sample_verified",
+      "version": 1,
+      "kind": "statistic"
+    },
+    {
+      "id": "STAT-SG-PUTT",
+      "name": "Strokes gained putting",
+      "unit": "strokes",
+      "grain": "player-round",
+      "definition": "Official putting component",
+      "provider_id": "02564",
+      "dependencies": [],
+      "status": "sample_verified",
+      "version": 1,
+      "kind": "statistic"
+    },
+    {
+      "id": "STAT-SCORE",
+      "name": "Round strokes",
+      "unit": "strokes",
+      "grain": "player-round",
+      "definition": "Regulation hole scores summed",
+      "provider_id": null,
+      "dependencies": [
+        "FRM-ROUND-SCORE"
+      ],
+      "status": "draft",
+      "version": 1,
+      "kind": "statistic"
+    },
+    {
+      "id": "STAT-FIR",
+      "name": "Fairways in regulation",
+      "unit": "percent",
+      "grain": "player-round",
+      "definition": "Eligible tee shots hitting fairway; eligibility pending review",
+      "provider_id": null,
+      "dependencies": [
+        "FRM-RATE"
+      ],
+      "status": "draft",
+      "version": 1,
+      "kind": "statistic"
+    },
+    {
+      "id": "STAT-GIR",
+      "name": "Greens in regulation",
+      "unit": "percent",
+      "grain": "player-round",
+      "definition": "Green reached in par minus two strokes or fewer",
+      "provider_id": null,
+      "dependencies": [
+        "FRM-RATE"
+      ],
+      "status": "draft",
+      "version": 1,
+      "kind": "statistic"
+    },
+    {
+      "id": "STAT-PUTTS",
+      "name": "Putts",
+      "unit": "count",
+      "grain": "player-hole",
+      "definition": "Official putt count; fringe excluded subject to source rules",
+      "provider_id": null,
+      "dependencies": [],
+      "status": "draft",
+      "version": 1,
+      "kind": "statistic"
+    },
+    {
+      "id": "STAT-DIST-PIN",
+      "name": "Distance to pin",
+      "unit": "feet",
+      "grain": "shot",
+      "definition": "Remaining distance after stroke",
+      "provider_id": null,
+      "dependencies": [],
+      "status": "draft",
+      "version": 1,
+      "kind": "statistic"
+    },
+    {
+      "id": "STAT-BALL-SPEED",
+      "name": "Ball speed",
+      "unit": "mph",
+      "grain": "shot",
+      "definition": "Measured initial ball speed",
+      "provider_id": null,
+      "dependencies": [],
+      "status": "draft",
+      "version": 1,
+      "kind": "statistic"
+    },
+    {
+      "id": "STAT-CLUB-SPEED",
+      "name": "Clubhead speed",
+      "unit": "mph",
+      "grain": "shot",
+      "definition": "Measured clubhead speed",
+      "provider_id": null,
+      "dependencies": [],
+      "status": "draft",
+      "version": 1,
+      "kind": "statistic"
+    },
+    {
+      "id": "STAT-SMASH",
+      "name": "Smash factor",
+      "unit": "ratio",
+      "grain": "shot",
+      "definition": "Ball speed divided by clubhead speed",
+      "provider_id": null,
+      "dependencies": [
+        "FRM-SMASH"
+      ],
+      "status": "draft",
+      "version": 1,
+      "kind": "statistic"
+    },
+    {
+      "id": "STAT-APEX",
+      "name": "Shot apex",
+      "unit": "feet",
+      "grain": "shot",
+      "definition": "Maximum height relative to defined origin",
+      "provider_id": null,
+      "dependencies": [],
+      "status": "draft",
+      "version": 1,
+      "kind": "statistic"
+    },
+    {
+      "id": "STAT-SPIN",
+      "name": "Spin rate",
+      "unit": "rpm",
+      "grain": "shot",
+      "definition": "Measured ball spin",
+      "provider_id": null,
+      "dependencies": [],
+      "status": "draft",
+      "version": 1,
+      "kind": "statistic"
+    },
+    {
+      "id": "STAT-CZS",
+      "name": "Caddy Zone points",
+      "unit": "points",
+      "grain": "shot",
+      "definition": "Zone reward and penalty score; proposed rules",
+      "provider_id": null,
+      "dependencies": [
+        "FRM-CZS"
+      ],
+      "status": "draft",
+      "version": 1,
+      "kind": "statistic"
+    },
+    {
+      "id": "STAT-BIRDIE",
+      "name": "Birdie or better rate",
+      "unit": "percent",
+      "grain": "player-hole",
+      "definition": "Completed holes at least one under par",
+      "provider_id": null,
+      "dependencies": [
+        "FRM-RATE"
+      ],
+      "status": "draft",
+      "version": 1,
+      "kind": "statistic"
+    },
+    {
+      "id": "STAT-BOGEY",
+      "name": "Bogey or worse rate",
+      "unit": "percent",
+      "grain": "player-hole",
+      "definition": "Completed holes at least one over par",
+      "provider_id": null,
+      "dependencies": [
+        "FRM-RATE"
+      ],
+      "status": "draft",
+      "version": 1,
+      "kind": "statistic"
+    },
+    {
+      "id": "STAT-SCRAMBLE",
+      "name": "Scrambling rate",
+      "unit": "percent",
+      "grain": "player-hole",
+      "definition": "Par or better after missed GIR",
+      "provider_id": null,
+      "dependencies": [
+        "FRM-RATE"
+      ],
+      "status": "draft",
+      "version": 1,
+      "kind": "statistic"
+    },
+    {
+      "id": "STAT-FIELD-SCORE",
+      "name": "Field-adjusted scoring",
+      "unit": "strokes",
+      "grain": "player-round",
+      "definition": "Same-event round field mean minus player strokes; not official SG",
+      "provider_id": null,
+      "dependencies": [
+        "FRM-FIELD-SCORE"
+      ],
+      "status": "draft",
+      "version": 1,
+      "kind": "statistic"
+    },
+    {
+      "id": "STAT-RESIDUAL",
+      "name": "Scoring outperformance",
+      "unit": "strokes",
+      "grain": "player-event",
+      "definition": "Frozen predicted strokes minus actual strokes",
+      "provider_id": null,
+      "dependencies": [
+        "FRM-RESIDUAL"
+      ],
+      "status": "draft",
+      "version": 1,
+      "kind": "statistic"
+    },
+    {
+      "id": "STAT-WIN-PROB",
+      "name": "Win probability",
+      "unit": "probability",
+      "grain": "player-event",
+      "definition": "Pre-event probability of winning",
+      "provider_id": null,
+      "dependencies": [],
+      "status": "draft",
+      "version": 1,
+      "kind": "statistic"
+    },
+    {
+      "id": "STAT-CUT-PROB",
+      "name": "Cut probability",
+      "unit": "probability",
+      "grain": "player-event",
+      "definition": "Probability of making applicable cut",
+      "provider_id": null,
+      "dependencies": [],
+      "status": "draft",
+      "version": 1,
+      "kind": "statistic"
+    },
+    {
+      "id": "STAT-RANK",
+      "name": "Final rank",
+      "unit": "rank",
+      "grain": "player-event",
+      "definition": "Official finish; ties and nonfinish statuses preserved",
+      "provider_id": null,
+      "dependencies": [],
+      "status": "draft",
+      "version": 1,
+      "kind": "statistic"
+    },
+    {
+      "id": "STAT-COURSE-DIFF",
+      "name": "Course difficulty",
+      "unit": "score 0–100",
+      "grain": "course-event",
+      "definition": "Proposed normalized difficulty index",
+      "provider_id": null,
+      "dependencies": [],
+      "status": "draft",
+      "version": 1,
+      "kind": "statistic"
+    },
+    {
+      "id": "STAT-PRESTIGE",
+      "name": "Event prestige",
+      "unit": "score 0–100",
+      "grain": "event",
+      "definition": "Proposed event quality index",
+      "provider_id": null,
+      "dependencies": [],
+      "status": "draft",
+      "version": 1,
+      "kind": "statistic"
+    },
+    {
+      "id": "STAT-FAME",
+      "name": "Player fame",
+      "unit": "score 0–100",
+      "grain": "player-month",
+      "definition": "Proposed audience and endorsement index",
+      "provider_id": null,
+      "dependencies": [],
+      "status": "draft",
+      "version": 1,
+      "kind": "statistic"
+    },
+    {
+      "id": "FRM-SG-TOTAL",
+      "name": "SG component reconciliation",
+      "equation": "OTT + APP + ARG + PUTT",
+      "dependencies": [
+        "STAT-SG-OTT",
+        "STAT-SG-APP",
+        "STAT-SG-ARG",
+        "STAT-SG-PUTT"
+      ],
+      "status": "sample_verified",
+      "definition": "Tolerance 0.05 strokes in pilot",
+      "version": 1,
+      "kind": "formula"
+    },
+    {
+      "id": "FRM-ROUND-SCORE",
+      "name": "Round score",
+      "equation": "sum(hole strokes)",
+      "dependencies": [],
+      "status": "draft",
+      "definition": "18 unique completed regulation holes",
+      "version": 1,
+      "kind": "formula"
+    },
+    {
+      "id": "FRM-RATE",
+      "name": "Eligible success rate",
+      "equation": "100 * successes / eligible attempts",
+      "dependencies": [],
+      "status": "draft",
+      "definition": "Null when denominator zero; define eligibility per metric",
+      "version": 1,
+      "kind": "formula"
+    },
+    {
+      "id": "FRM-SMASH",
+      "name": "Smash factor",
+      "equation": "ball speed / clubhead speed",
+      "dependencies": [
+        "STAT-BALL-SPEED",
+        "STAT-CLUB-SPEED"
+      ],
+      "status": "draft",
+      "definition": "Positive denominator, same units",
+      "version": 1,
+      "kind": "formula"
+    },
+    {
+      "id": "FRM-CZS",
+      "name": "Caddy Zone points",
+      "equation": "2*green_hits + 0.5*yellow_hits - 2*hazard_hits",
+      "dependencies": [],
+      "status": "draft",
+      "definition": "Partial rule; mishit penalty and overlap precedence unresolved",
+      "version": 1,
+      "kind": "formula"
+    },
+    {
+      "id": "FRM-FIELD-SCORE",
+      "name": "Field-adjusted scoring",
+      "equation": "field round mean - player round strokes",
+      "dependencies": [
+        "STAT-SCORE"
+      ],
+      "status": "pilot_tested",
+      "definition": "Not official SG; same event and round",
+      "version": 1,
+      "kind": "formula"
+    },
+    {
+      "id": "FRM-RESIDUAL",
+      "name": "Scoring outperformance",
+      "equation": "predicted strokes - actual strokes",
+      "dependencies": [
+        "STAT-SCORE"
+      ],
+      "status": "draft",
+      "definition": "Freeze prediction before event",
+      "version": 1,
+      "kind": "formula"
+    },
+    {
+      "id": "FRM-SG-SHOT",
+      "name": "Shot strokes gained",
+      "equation": "E(start) - 1 - E(end)",
+      "dependencies": [
+        "BASE-EXPECTED-STROKES"
+      ],
+      "status": "draft",
+      "definition": "Holed end E=0; penalties need explicit accounting",
+      "version": 1,
+      "kind": "formula"
+    },
+    {
+      "id": "FRM-DECAY",
+      "name": "Exponential time weight",
+      "equation": "2^(-age_days / half_life_days)",
+      "dependencies": [],
+      "status": "pilot_tested",
+      "definition": "180-day candidate; not calibrated for SG",
+      "version": 1,
+      "kind": "formula"
+    },
+    {
+      "id": "FRM-BRIER",
+      "name": "Brier score",
+      "equation": "mean((p-y)^2)",
+      "dependencies": [],
+      "status": "draft",
+      "definition": "Binary outcome and probability in [0,1]",
+      "version": 1,
+      "kind": "formula"
+    },
+    {
+      "id": "FRM-RMSE",
+      "name": "Root mean squared error",
+      "equation": "sqrt(mean((prediction-actual)^2))",
+      "dependencies": [],
+      "status": "draft",
+      "definition": "Matched observations only",
+      "version": 1,
+      "kind": "formula"
+    },
+    {
+      "id": "FRM-PERCENTILE",
+      "name": "Percentile rank",
+      "equation": "100 * (count below + 0.5 * count equal) / n",
+      "dependencies": [],
+      "status": "draft",
+      "definition": "Proposed tie convention; freeze cohort",
+      "version": 1,
+      "kind": "formula"
+    },
+    {
+      "id": "FRM-Z",
+      "name": "Standardized residual",
+      "equation": "residual / forecast_sd",
+      "dependencies": [
+        "STAT-RESIDUAL"
+      ],
+      "status": "draft",
+      "definition": "Positive SD required",
+      "version": 1,
+      "kind": "formula"
+    },
+    {
+      "id": "FRM-RANGE",
+      "name": "Prediction interval",
+      "equation": "[quantile(0.10), quantile(0.90)]",
+      "dependencies": [],
+      "status": "draft",
+      "definition": "Target 80% empirical coverage",
+      "version": 1,
+      "kind": "formula"
+    },
+    {
+      "id": "BASE-EXPECTED-STROKES",
+      "name": "Expected strokes to hole",
+      "grain": "distance and lie",
+      "definition": "Fit on training shots only; no adopted numeric baseline",
+      "status": "draft",
+      "version": 1,
+      "kind": "baseline",
+      "dependencies": [],
+      "sample_count": null,
+      "values": null
+    },
+    {
+      "id": "BASE-PUTT-MAKE",
+      "name": "Putting make probability",
+      "grain": "starting distance",
+      "definition": "Green-origin strokes; denominator and sample threshold pending",
+      "status": "draft",
+      "version": 1,
+      "kind": "baseline",
+      "dependencies": [],
+      "sample_count": null,
+      "values": null
+    },
+    {
+      "id": "BASE-FIELD-SCORE",
+      "name": "Field round scoring",
+      "grain": "event/course/round",
+      "definition": "Mean of eligible observed rounds; freeze evidence cutoff",
+      "status": "draft",
+      "version": 1,
+      "kind": "baseline",
+      "dependencies": [],
+      "sample_count": null,
+      "values": null
+    },
+    {
+      "id": "BASE-APPROACH",
+      "name": "Approach proximity distribution",
+      "grain": "distance band and lie",
+      "definition": "P10/P50/P90; no calibrated values",
+      "status": "draft",
+      "version": 1,
+      "kind": "baseline",
+      "dependencies": [],
+      "sample_count": null,
+      "values": null
+    },
+    {
+      "id": "BASE-CADDY-ZONE",
+      "name": "Caddy Zone reference cohort",
+      "grain": "event/course/hole/shot type",
+      "definition": "Top decile and next decile; separate evaluation cohort",
+      "status": "draft",
+      "version": 1,
+      "kind": "baseline",
+      "dependencies": [],
+      "sample_count": null,
+      "values": null
+    },
+    {
+      "id": "BASE-COURSE",
+      "name": "Course scoring baseline",
+      "grain": "course/hole/par/season",
+      "definition": "Adjust for field and conditions only after calibration",
+      "status": "draft",
+      "version": 1,
+      "kind": "baseline",
+      "dependencies": [],
+      "sample_count": null,
+      "values": null
+    },
+    {
+      "id": "BASE-PLAYER",
+      "name": "Player historical skill",
+      "grain": "player/skill/time window",
+      "definition": "Prior and current season; avoid future leakage",
+      "status": "draft",
+      "version": 1,
+      "kind": "baseline",
+      "dependencies": [],
+      "sample_count": null,
+      "values": null
+    },
+    {
+      "id": "BASE-PRESSURE",
+      "name": "Pressure reference",
+      "grain": "leaderboard state and round",
+      "definition": "Define pressure cohort before fitting",
+      "status": "draft",
+      "version": 1,
+      "kind": "baseline",
+      "dependencies": [],
+      "sample_count": null,
+      "values": null
+    },
+    {
+      "id": "BASE-FAME",
+      "name": "Audience baseline",
+      "grain": "platform/month",
+      "definition": "Normalize by platform; missing is not zero",
+      "status": "draft",
+      "version": 1,
+      "kind": "baseline",
+      "dependencies": [],
+      "sample_count": null,
+      "values": null
+    },
+    {
+      "id": "MDL-TRAJECTORY-001",
+      "name": "Player trajectory",
+      "dependencies": [
+        "BASE-PLAYER",
+        "FRM-DECAY"
+      ],
+      "status": "pilot_tested",
+      "definition": "Rolling skill estimates; scoring-only pilot, no SG calibration",
+      "version": 1,
+      "kind": "model"
+    },
+    {
+      "id": "MDL-PROJECTION-OUTPERFORMANCE-001",
+      "name": "Projection outperformance",
+      "dependencies": [
+        "FRM-RESIDUAL",
+        "FRM-Z"
+      ],
+      "status": "draft",
+      "definition": "Frozen forecasts vs outcomes",
+      "version": 1,
+      "kind": "model"
+    },
+    {
+      "id": "MDL-CADDY-ZONE-001",
+      "name": "Caddy Zone",
+      "dependencies": [
+        "BASE-CADDY-ZONE",
+        "FRM-CZS"
+      ],
+      "status": "draft",
+      "definition": "Shot opportunity zones and scoring",
+      "version": 1,
+      "kind": "model"
+    },
+    {
+      "id": "MDL-PLAYER-RATING-001",
+      "name": "Player ratings",
+      "dependencies": [
+        "FRM-PERCENTILE",
+        "BASE-PLAYER"
+      ],
+      "status": "draft",
+      "definition": "Skill percentiles and composite rating",
+      "version": 1,
+      "kind": "model"
+    },
+    {
+      "id": "MDL-COURSE-DIFFICULTY-001",
+      "name": "Course difficulty",
+      "dependencies": [
+        "BASE-COURSE"
+      ],
+      "status": "draft",
+      "definition": "0–100 difficulty; weights uncalibrated",
+      "version": 1,
+      "kind": "model"
+    },
+    {
+      "id": "MDL-COURSE-SIMILARITY-001",
+      "name": "Course similarity",
+      "dependencies": [
+        "BASE-COURSE"
+      ],
+      "status": "draft",
+      "definition": "Architecture, turf and climate comparison",
+      "version": 1,
+      "kind": "model"
+    },
+    {
+      "id": "MDL-EVENT-PRESTIGE-001",
+      "name": "Event prestige",
+      "dependencies": [],
+      "status": "draft",
+      "definition": "Field strength, history and awards",
+      "version": 1,
+      "kind": "model"
+    },
+    {
+      "id": "MDL-PROSPECT-001",
+      "name": "Prospect projections",
+      "dependencies": [
+        "FRM-RANGE",
+        "BASE-PLAYER"
+      ],
+      "status": "draft",
+      "definition": "Three-year projections; calibration pending",
+      "version": 1,
+      "kind": "model"
+    },
+    {
+      "id": "MDL-FAME-001",
+      "name": "Player fame",
+      "dependencies": [
+        "BASE-FAME"
+      ],
+      "status": "draft",
+      "definition": "Audience, galleries, sponsorship",
+      "version": 1,
+      "kind": "model"
+    },
+    {
+      "id": "MDL-SHOT-PATH-001",
+      "name": "Shot path evolution",
+      "dependencies": [
+        "STAT-APEX",
+        "STAT-BALL-SPEED",
+        "STAT-SPIN"
+      ],
+      "status": "draft",
+      "definition": "Median trajectories by time window",
+      "version": 1,
+      "kind": "model"
+    },
+    {
+      "id": "MDL-EVENT-FORECAST-001",
+      "name": "Event forecast",
+      "dependencies": [
+        "STAT-WIN-PROB",
+        "STAT-CUT-PROB",
+        "FRM-BRIER"
+      ],
+      "status": "draft",
+      "definition": "Full-field probabilities; validation pending",
+      "version": 1,
+      "kind": "model"
+    },
+    {
+      "id": "MDL-WEIGHT-OPTIMIZATION-001",
+      "name": "Skill weight optimization",
+      "dependencies": [
+        "FRM-RMSE",
+        "FRM-DECAY"
+      ],
+      "status": "draft",
+      "definition": "15 configurations; full skill backtests pending",
+      "version": 1,
+      "kind": "model"
+    },
+    {
+      "id": "MDL-PUTT-001",
+      "name": "Putting prediction",
+      "dependencies": [
+        "BASE-PUTT-MAKE"
+      ],
+      "status": "draft",
+      "definition": "Distance and green conditions",
+      "version": 1,
+      "kind": "model"
+    },
+    {
+      "id": "MDL-COUNTRY-001",
+      "name": "Country strength",
+      "dependencies": [
+        "BASE-PLAYER"
+      ],
+      "status": "draft",
+      "definition": "Aggregate player strength",
+      "version": 1,
+      "kind": "model"
+    },
+    {
+      "id": "MDL-MARKET-001",
+      "name": "Market comparison",
+      "dependencies": [
+        "STAT-WIN-PROB",
+        "FRM-BRIER"
+      ],
+      "status": "draft",
+      "definition": "No-vig probability comparison",
+      "version": 1,
+      "kind": "model"
+    },
+    {
+      "id": "MDL-BREAKOUT-001",
+      "name": "Breakout prediction",
+      "dependencies": [
+        "MDL-TRAJECTORY-001",
+        "MDL-PROJECTION-OUTPERFORMANCE-001"
+      ],
+      "status": "draft",
+      "definition": "Future improvement probability",
+      "version": 1,
+      "kind": "model"
+    }
+  ]
+}
