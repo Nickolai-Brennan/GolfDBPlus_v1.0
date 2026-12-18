@@ -1,0 +1,37 @@
+name: GolfDB historical SG pilot
+on:
+  push:
+    branches: [historical-sg-pilot]
+    paths: ['.github/workflows/golfdb-historical-pilot.yml', 'scripts/golfdb_historical_pilot.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: golfdb-historical-pilot
+  cancel-in-progress: false
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install pinned source adapters
+        run: |
+          python -m pip install 'git+https://github.com/Nickolai-Brennan/pgatourPY.git@1aba86d23c3ec97502f578af94736db07144afbe'
+          python -m pip install ./PGA-Tour-Data-API
+          python -m py_compile scripts/golfdb_historical_pilot.py
+      - name: Validate and expand only on success
+        env:
+          PGA_API_KEY: ${{ secrets.PGA_TOUR_API }}
+        run: python scripts/golfdb_historical_pilot.py --expand
+      - name: Save aggregate coverage only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: golfdb-pilot-coverage
+          path: pilot-output/coverage.json
+          if-no-files-found: warn
+          retention-days: 7
