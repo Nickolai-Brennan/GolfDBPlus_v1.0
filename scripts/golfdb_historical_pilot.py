@@ -36,7 +36,8 @@ def scorecard_audit(event, row, expected):
     matched, seen, conflicts = set(), set(), set()
     for rnd in parsed.get("roundScores", []) or []:
         rd = str(rnd.get("roundNumber"))
-        if rd not in expected:
+        if rd not in ROUNDS:
+            conflicts.add(rd)
             continue
         if rd in seen:
             conflicts.add(rd)
@@ -45,9 +46,10 @@ def scorecard_audit(event, row, expected):
         nums = [number(h.get("holeNumber")) for h in holes]
         scores = [number(h.get("score")) for h in holes]
         target = number(row.get("round_"+rd))
-        if len(holes)==18 and set(nums)==set(range(1,19)) and all(score(v) for v in scores) and sum(scores)==target and number(rnd.get("total"))==target:
+        complete = len(holes)==18 and set(nums)==set(range(1,19)) and all(score(v) for v in scores)
+        if complete and sum(scores)==target and number(rnd.get("total"))==target:
             matched.add(rd)
-        else:
+        elif complete or rd in expected:
             conflicts.add(rd)
     return {"identity_match":identity,"upstream_id_present":bool(parsed.get("id")),
             "returned_rounds":sorted(seen),"matched_rounds":sorted(matched-conflicts),
@@ -55,6 +57,11 @@ def scorecard_audit(event, row, expected):
 
 def audit_player(event, row, sample):
     expected = {str(i) for i in range(1, 5) if score(row.get(f"round_{i}"))}
+    # Fail closed if independent scorecard participation disagrees with results.
+    card = scorecard_audit(event,row,expected)
+    if not expected or not card["passed"]:
+        return {"sample":sample,"player_id":str(row.player_id),"scorecard":card,"expected_rounds":sorted(expected),"expected":len(expected)*len(SG),"passed":False,"missingness_status":"SCORECARD_UNVERIFIED"}
+    expected = set(card["matched_rounds"])
     frame = extended.pga_scorecard_stats(event, str(row.player_id))
     # Retry only incomplete SG responses, preserving the original if no improvement.
     def keys(f):
@@ -72,10 +79,6 @@ def audit_player(event, row, sample):
                 frame = candidate
         except Exception as exc:
             retry_error = type(exc).__name__
-    try:
-        card = scorecard_audit(event,row,expected)
-    except Exception as exc:
-        card = {"passed":False,"error_type":type(exc).__name__}
     sg = frame[frame.section == "strokesGained"].copy()
     sg["rd"] = sg["round"].astype(str)
     sg["code"] = sg.stat_id.astype(str).str.zfill(5)
@@ -102,7 +105,7 @@ def audit_player(event, row, sample):
     player_match = str(row.player_id) in tokens
     identity_verified = event_match and player_match
     # Adapter identity columns are request echoes, not independent proof.
-    return {"sample": sample, "scorecard":card, "retry_attempted":retry_attempted, "retry_error":retry_error, "initial_present":len(initial), "recovered_keys":len(present-initial), "missingness_status": "COMPLETE" if valid==required else ("PARTIAL_ROUNDS" if expected-set(sg.rd) else "PARTIAL_METRICS"), "expected_rounds": sorted(expected),
+    return {"sample": sample, "player_id":str(row.player_id), "scorecard":card, "retry_attempted":retry_attempted, "retry_error":retry_error, "initial_present":len(initial), "recovered_keys":len(present-initial), "missingness_status": "COMPLETE" if valid==required else ("PARTIAL_ROUNDS" if expected-set(sg.rd) else "PARTIAL_METRICS"), "expected_rounds": sorted(expected),
             "returned_rounds": sorted(set(sg.rd) - {"-1"}),
             "expected": len(required), "present": len(present), "valid": len(valid),
             "missing": sorted([list(k) for k in required - present]),
@@ -114,7 +117,7 @@ def audit_player(event, row, sample):
             "aggregate_matches_rounds": aggregate_matches_rounds,
             "response_identity_verified": identity_verified,
             "identity_diagnostics": {"upstream_id_present": upstream_id is not None, "event_token_match": event_match, "player_token_match": player_match, "token_count": len(tokens)},
-            "passed": identity_verified and card["passed"] and expected == ROUNDS and valid == required and set(reconciled) == expected and not any(len(v)>1 for v in groups.values()) and not (set(sg.rd)-expected-{"-1"})}
+            "passed": identity_verified and card["passed"] and bool(expected) and valid == required and set(reconciled) == expected and not any(len(v)>1 for v in groups.values()) and not (set(sg.rd)-expected-{"-1"})}
 
 def check(event, year, limit):
     summary = {"event": event, "year": year, "players": [], "passed": False}
@@ -127,15 +130,19 @@ def check(event, year, limit):
         ids = results.player_id.dropna().astype(str)
         if len(ids)!=len(results) or ids.duplicated().any() or not ids.str.fullmatch(r"[0-9]+").all():
             raise ValueError("Invalid player identities")
-        eligible = results[results.apply(lambda row: bool(re.fullmatch(r"T?[0-9]+", str(row.get("position")).strip())) and all(score(row.get(f"round_{i}")) for i in range(1,5)) and score(row.get("total")) and abs(float(row["total"])-sum(float(row[f"round_{i}"]) for i in range(1,5)))<.01, axis=1)]
+        eligible = results[results.apply(lambda row: any(score(row.get(f"round_{i}")) for i in range(1,5)), axis=1)]
+        # Preserve the original first three finishers and add a short-round case.
+        finishers = eligible[eligible.apply(lambda row: bool(re.fullmatch(r"T?[0-9]+", str(row.get("position")).strip())) and all(score(row.get(f"round_{i}")) for i in range(1,5)), axis=1)]
+        short = eligible[eligible.apply(lambda row: sum(score(row.get(f"round_{i}")) for i in range(1,5)) < 4, axis=1)]
+        selected = list(finishers.head(limit).iterrows()) + list(short.head(1).iterrows())
         summary.update(field_rows=len(results), eligible=len(eligible))
-        for n, (_, row) in enumerate(eligible.head(limit).iterrows(), 1):
+        for n, (_, row) in enumerate(selected, 1):
             try:
                 summary["players"].append(audit_player(event,row,n))
             except Exception as exc:
-                summary["players"].append({"sample":n,"passed":False,"error_type":type(exc).__name__})
+                summary["players"].append({"sample":n,"player_id":str(row.player_id),"expected":sum(score(row.get(f"round_{i}")) for i in range(1,5))*len(SG),"passed":False,"error_type":type(exc).__name__})
             time.sleep(1)
-        summary["passed"] = len(summary["players"])==limit and all(p["passed"] for p in summary["players"])
+        summary["passed"] = len(summary["players"])==limit+1 and all(p["passed"] for p in summary["players"])
     except Exception as exc:
         summary["error_type"] = type(exc).__name__
     print(json.dumps(summary), flush=True)
@@ -152,7 +159,7 @@ def main():
             raise SystemExit("Authorized PGA_API_KEY required")
         report["events"] = [check(event,year,3) for event,year in [("R2025006",2025),("R2026006",2026)]]
         players = [p for e in report["events"] for p in e["players"]]
-        report["coverage"] = {"sample_target":6,"sample_audited":len(players),"expected":120,
+        report["coverage"] = {"sample_target":8,"sample_audited":len(players),"expected":sum(p.get("expected",0) for p in players),
                               "present":sum(p.get("present",0) for p in players),
                               "valid":sum(p.get("valid",0) for p in players)}
         report["sample_passed"] = all(e["passed"] for e in report["events"])
